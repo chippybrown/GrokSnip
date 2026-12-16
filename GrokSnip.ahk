@@ -1,11 +1,15 @@
 ﻿#Requires AutoHotkey v2.0
 #SingleInstance Force
-; ===== GrokSnip: hold hotkey + left-drag to snip a screen region into Grok Bot =====
+; ===== GrokSnip: hold hotkey + left-drag to snip a screen region into your Grok tab (Chrome, Brave or Edge) =====
 ; --- CONFIG (one line each) ---
 Hotkey_Combo := "CapsLock & LButton"   ; hold CapsLock + left-drag. Esc while dragging cancels. Shift+CapsLock = normal caps toggle.
 Mouse_Trigger := "MButton"             ; hold the middle mouse button + drag to snip. A click without dragging (< 8 px) works as a normal middle click.
-ChromeGrokTitle := "i)(^| - )Grok$"   ; Chrome window whose ACTIVE tab title is "Grok" or ends in " - Grok"
-GrokWinMatch := "ahk_exe Grok Bot.exe"   ; fallback: Grok Bot desktop app
+ChromeGrokTitle := "i)(^| - )Grok$"   ; browser tab whose title is "Grok" or ends in " - Grok" (Chrome, Brave, Microsoft Edge).
+                                      ; If it is not the active tab, GrokSnip flips through each browser window's tabs to find it.
+BrowserExes := ["chrome.exe", "brave.exe", "msedge.exe"]   ; browsers to search (all use window class Chrome_WidgetWin_1)
+TabSearchMax := 40                     ; most tabs to flip through per browser window while looking for the Grok tab
+TabSearchWait := 120                   ; ms to wait after each Ctrl+Tab for the window title to update
+GrokWinMatch := "ahk_exe Grok Bot.exe"   ; fallback: Grok Bot desktop app (only if no Grok tab is found in any browser)
 ; --------------------------------
 CoordMode "Mouse", "Screen"
 DllCall("SetThreadDpiAwarenessContext", "ptr", -4, "ptr")   ; per-monitor DPI aware: real pixels
@@ -72,15 +76,7 @@ StartSnipEx(heldBtn, mouseMode) {
         TrayTip "Could not copy the screenshot to the clipboard.", "GrokSnip"
         return
     }
-    SetTitleMatchMode "RegEx"
-    hwnd := 0
-    for h in WinGetList("ahk_exe chrome.exe ahk_class Chrome_WidgetWin_1") {
-        tt := Trim(RegExReplace(WinGetTitle(h), " - Google Chrome( .*)?$"))
-        if RegExMatch(tt, ChromeGrokTitle) {
-            hwnd := h
-            break
-        }
-    }
+    hwnd := FindGrokTab()
     if !hwnd
         hwnd := WinExist(GrokWinMatch)
     if !hwnd {
@@ -102,6 +98,108 @@ StartSnipEx(heldBtn, mouseMode) {
     MouseMove mx, my, 0
     Sleep 150
     Send "^v"   ; paste only, never Enter
+}
+
+; Find the browser window showing (or able to show) the Grok tab (Chrome, Brave or Edge).
+; Pass 1 (no keystrokes): any browser window whose ACTIVE tab is the Grok tab, topmost first.
+; Pass 2: activate each visible browser window and flip through its tabs with Ctrl+Tab until the
+; Grok tab shows, the window is back on its starting tab, or TabSearchMax tabs have been tried.
+; If not found in a window, flip back to that window's starting tab (unless the cap was hit).
+; Returns 0 if no Grok tab is found (caller then falls back to the Grok Bot desktop app).
+FindGrokTab() {
+    global TabSearchMax
+    SetTitleMatchMode "RegEx"
+    wins := BrowserWindows()
+    for h in wins {
+        if IsGrokTitle(h)
+            return h
+    }
+    for h in wins {
+        if !WinExist(h) || !DllCall("IsWindowVisible", "ptr", h) || WinGetTitle(h) = ""
+            continue
+        if WinGetMinMax(h) = -1
+            WinRestore h
+        WinActivate h
+        if !WinWaitActive(h, , 2)
+            continue
+        startTitle := WinGetTitle(h)
+        found := false, backHome := false, steps := 0
+        Loop TabSearchMax {
+            steps := A_Index
+            if !SendTabStep(h)
+                break
+            if IsGrokTitle(h) {
+                found := true
+                break
+            }
+            if (WinGetTitle(h) = startTitle) {
+                backHome := true
+                break
+            }
+        }
+        if found
+            return h
+        capped := (steps >= TabSearchMax && !backHome)
+        if !backHome && !capped {
+            ; stopped early (e.g. window lost focus): try to get back to the starting tab
+            Loop TabSearchMax {
+                if (WinGetTitle(h) = startTitle || !SendTabStep(h))
+                    break
+            }
+        }
+    }
+    return 0
+}
+
+; Visible top-level browser windows (Chrome, Brave, Edge), topmost first (z-order).
+BrowserWindows() {
+    global BrowserExes
+    wins := []
+    for h in WinGetList() {
+        try {
+            if (WinGetClass(h) != "Chrome_WidgetWin_1")
+                continue
+            exe := StrLower(WinGetProcessName(h))
+        } catch
+            continue
+        for b in BrowserExes {
+            if (exe = b) {
+                wins.Push(h)
+                break
+            }
+        }
+    }
+    return wins
+}
+
+; Window title without the browser suffix (and Edge's " and N more pages" / profile segment).
+CleanTitle(h) {
+    t := WinGetTitle(h)
+    isEdge := RegExMatch(t, " - Microsoft\x{200B}? Edge( .*)?$")
+    t := RegExReplace(t, " - (Google Chrome|Brave|Microsoft\x{200B}? Edge)( .*)?$")
+    t := RegExReplace(t, " and \d+ more pages?")
+    t := Trim(t)
+    if isEdge && !RegExMatch(t, ChromeGrokTitle)
+        t := Trim(RegExReplace(t, " - [^-]+$"))   ; drop Edge profile name, e.g. " - Personal"
+    return t
+}
+
+IsGrokTitle(h) {
+    global ChromeGrokTitle
+    return RegExMatch(CleanTitle(h), ChromeGrokTitle) ? true : false
+}
+
+; Send Ctrl+Tab to the given browser window, then wait for the title to update.
+SendTabStep(h) {
+    global TabSearchWait
+    if !WinActive(h) {
+        WinActivate h
+        if !WinWaitActive(h, , 1)
+            return false
+    }
+    Send "^{Tab}"
+    Sleep TabSearchWait
+    return true
 }
 
 MakeOverlay(x, y) {
