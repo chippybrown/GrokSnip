@@ -2,6 +2,18 @@
 
 All notable changes to This_is (GrokSnip) are documented here.
 
+## [v0.1.2] - 2026-12-16
+
+### Added
+- A native Rust GrokSnip in `groksnip/`, alongside the AutoHotkey script. It stays in the tray or menu bar, snips on a middle-button drag (a short click still clicks normally), cancels on Esc, and pastes into the Grok chat without pressing Enter.
+- Windows: low-level mouse hook, selection overlay, clipboard image, Chrome / Brave / Edge tab search, then the Grok Bot app.
+- macOS: event tap, selection overlay, and direct selection of the Grok tab. Accessibility and Screen Recording are required.
+- Linux: the same gesture on X11. On Wayland, `groksnip --snip` uses the desktop screenshot portal and asks you to paste. An optional evdev middle-button watch is off unless you turn it on.
+- Release builds for Windows x64, macOS, and Linux x86_64. The existing `GrokSnip-Windows.zip` AutoHotkey archive is still attached under that name.
+
+### Unchanged
+- `GrokSnip.ahk`, `Install-GrokSnip.cmd`, `Uninstall-GrokSnip.cmd`, and the **Download for Windows** link to `GrokSnip-Windows.zip`.
+
 ## [v0.1.1] - 2026-12-15
 
 ### Changed
