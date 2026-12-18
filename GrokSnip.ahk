@@ -1,9 +1,9 @@
 ﻿#Requires AutoHotkey v2.0
 #SingleInstance Force
-; ===== GrokSnip: hold hotkey + left-drag to snip a screen region into your Grok tab (Chrome, Brave or Edge) =====
+; ===== GrokSnip v0.1.2: hold a mouse button (or keyboard shortcut) + drag to snip a screen region into your Grok tab (Chrome, Brave or Edge) =====
+; Triggers are chosen in the Settings window (tray menu > Settings...) and saved in GrokSnip.ini beside this script.
+; Left-click the tray icon to pause/resume the mouse trigger. Esc while dragging cancels.
 ; --- CONFIG (one line each) ---
-Hotkey_Combo := "CapsLock & LButton"   ; hold CapsLock + left-drag. Esc while dragging cancels. Shift+CapsLock = normal caps toggle.
-Mouse_Trigger := "MButton"             ; hold the middle mouse button + drag to snip. A click without dragging (< 8 px) works as a normal middle click.
 ChromeGrokTitle := "i)(^| - )Grok$"   ; browser tab whose title is "Grok" or ends in " - Grok" (Chrome, Brave, Microsoft Edge).
                                       ; If it is not the active tab, GrokSnip flips through each browser window's tabs to find it.
 BrowserExes := ["chrome.exe", "brave.exe", "msedge.exe"]   ; browsers to search (all use window class Chrome_WidgetWin_1)
@@ -11,35 +11,123 @@ TabSearchMax := 40                     ; most tabs to flip through per browser w
 TabSearchWait := 120                   ; ms to wait after each Ctrl+Tab for the window title to update
 GrokWinMatch := "ahk_exe Grok Bot.exe"   ; fallback: Grok Bot desktop app (only if no Grok tab is found in any browser)
 ; --------------------------------
+IniPath := A_ScriptDir "\GrokSnip.ini"
+IconOn := A_ScriptDir "\groksnip-on.ico"
+IconPaused := A_ScriptDir "\groksnip-paused.ico"
+FirstRun := !FileExist(IniPath)
+MouseTrigger := IniRead(IniPath, "Settings", "MouseTrigger", "RButton")
+KeyboardCombo := IniRead(IniPath, "Settings", "KeyboardCombo", "^+LButton")
+PauseHotkey := IniRead(IniPath, "Settings", "PauseHotkey", "^!p")
+IsPaused := false
+Busy := false
+LastTrayToggle := 0
+SettingsGui := 0
+
 CoordMode "Mouse", "Screen"
 DllCall("SetThreadDpiAwarenessContext", "ptr", -4, "ptr")   ; per-monitor DPI aware: real pixels
-A_IconTip := "GrokSnip (hold CapsLock or the middle mouse button and drag)"
+
+; --- tray icon and menu ---
+SetTrayIcon(false)
 A_TrayMenu.Delete()
+A_TrayMenu.Add("Pause Mouse Snip", (*) => TogglePause())
+A_TrayMenu.Add("Settings...", (*) => ShowSettings(false))
+A_TrayMenu.Add()
 A_TrayMenu.Add("Reload", (*) => Reload())
 A_TrayMenu.Add("Exit", (*) => ExitApp())
-Hotkey Hotkey_Combo, StartSnip
-+CapsLock::SetCapsLockState(!GetKeyState("CapsLock", "T"))   ; Shift+CapsLock still toggles caps
-if (Mouse_Trigger != "") {
-    Hotkey "$" Mouse_Trigger, MouseTriggerDown          ; swallow the press so the normal button action is not triggered while dragging
-    Hotkey "$" Mouse_Trigger " Up", (*) => ""           ; swallow the release too
+; no default tray menu item, so a double-click cannot also fire Pause via the menu
+OnMessage(0x404, TrayIconClick)   ; tray icon mouse messages (WM_LBUTTONUP = 0x202 toggles pause)
+
+; --- hotkeys from settings ---
+RegisterHotkeys()
+UpdateTray()
+if FirstRun
+    ShowSettings(true)
+Persistent
+
+RegisterHotkeys() {
+    global MouseTrigger, KeyboardCombo, PauseHotkey
+    if (MouseTrigger != "") {
+        try {
+            Hotkey "$" MouseTrigger, MouseTriggerDown          ; swallow the press so the normal button action is not triggered while dragging
+            Hotkey "$" MouseTrigger " Up", (*) => ""           ; swallow the release too
+        } catch as e {
+            TrayTip "Could not use mouse trigger '" MouseTrigger "': " e.Message, "GrokSnip"
+            MouseTrigger := ""
+        }
+    }
+    if (KeyboardCombo != "") {
+        try
+            Hotkey KeyboardCombo, StartSnip
+        catch as e {
+            TrayTip "Could not use keyboard shortcut '" KeyboardCombo "': " e.Message, "GrokSnip"
+            KeyboardCombo := ""
+        }
+        if InStr(KeyboardCombo, "CapsLock")
+            Hotkey "+CapsLock", (*) => SetCapsLockState(!GetKeyState("CapsLock", "T"))   ; Shift+CapsLock still toggles caps
+    }
+    if (PauseHotkey != "") {
+        try
+            Hotkey PauseHotkey, (*) => TogglePause()
+        catch as e
+            PauseHotkey := ""
+    }
 }
 
 MouseTriggerDown(*) {
-    StartSnipEx(Mouse_Trigger, true)
+    global MouseTrigger
+    StartSnipEx(MouseTrigger, true)
 }
 
 StartSnip(*) {
-    StartSnipEx("LButton", false)
+    global KeyboardCombo
+    ; the button held during the drag: the combo's own mouse button if it ends in one, otherwise the left button
+    btn := "LButton"
+    if RegExMatch(KeyboardCombo, "i)(LButton|RButton|MButton|XButton1|XButton2)$", &m)
+        btn := m[1]
+    StartSnipEx(btn, false, TriggerKeyName(KeyboardCombo))
 }
 
-StartSnipEx(heldBtn, mouseMode) {
+; The key/button at the end of a hotkey string, e.g. "^+LButton" -> "LButton", "CapsLock & LButton" -> "LButton", "^!s" -> "s".
+TriggerKeyName(hk) {
+    hk := Trim(hk)
+    if RegExMatch(hk, "&\s*([^&\s]+)\s*$", &m)
+        return m[1]
+    hk := RegExReplace(hk, "^[~$*]*")
+    hk := RegExReplace(hk, "^(?:[\^!+#]|<[>^!+#]?|[>^!+#]>)+")
+    return hk
+}
+
+StartSnipEx(heldBtn, mouseMode, triggerKey := "") {
+    global Busy
+    if Busy
+        return
+    Busy := true
+    try
+        DoSnip(heldBtn, mouseMode, triggerKey)
+    finally
+        Busy := false
+}
+
+DoSnip(heldBtn, mouseMode, triggerKey) {
     MouseGetPos &x0, &y0
     g := 0
     dragged := !mouseMode          ; mouse mode: wait until the pointer moves >= 8 px before drawing
-    if dragged
-        g := MakeOverlay(x0, y0)
     cancelled := false
     L := x0, T := y0, W := 1, H := 1
+    if !mouseMode && !GetKeyState(heldBtn, "P") {
+        ; keyboard shortcut that is not itself a mouse button (e.g. custom ^!s): wait for a left-drag while it is held
+        dragged := false
+        loop {
+            if GetKeyState("Escape", "P") || (triggerKey != "" && !GetKeyState(triggerKey, "P")) {
+                return
+            }
+            if GetKeyState(heldBtn, "P")
+                break
+            Sleep 15
+        }
+    }
+    if dragged
+        g := MakeOverlay(x0, y0)
     while GetKeyState(heldBtn, "P") {
         if GetKeyState("Escape", "P") {
             cancelled := true
@@ -66,7 +154,8 @@ StartSnipEx(heldBtn, mouseMode) {
         return
     }
     if !dragged {
-        SendNormalClick(heldBtn)   ; plain click: pass the mouse button through as normal
+        if mouseMode
+            SendNormalClick(heldBtn)   ; plain click: pass the mouse button through as normal
         return
     }
     if (W < 5 || H < 5)
@@ -80,7 +169,7 @@ StartSnipEx(heldBtn, mouseMode) {
     if !hwnd
         hwnd := WinExist(GrokWinMatch)
     if !hwnd {
-        TrayTip "No Grok tab in Chrome and no Grok Bot window found. Image is on the clipboard - paste it yourself.", "GrokSnip"
+        TrayTip "No Grok tab in Chrome, Brave, or Edge and no Grok Bot window found. Image is on the clipboard - paste it yourself.", "GrokSnip"
         return
     }
     if WinGetMinMax(hwnd) = -1
@@ -100,6 +189,189 @@ StartSnipEx(heldBtn, mouseMode) {
     Send "^v"   ; paste only, never Enter
 }
 
+; ---------- pause / resume ----------
+TogglePause() {
+    global IsPaused, MouseTrigger, Busy
+    if Busy
+        return
+    IsPaused := !IsPaused
+    if (MouseTrigger != "") {
+        ; paused: turn the mouse hotkeys off completely so the button is 100% native (e.g. CAD orbit)
+        try Hotkey "$" MouseTrigger, IsPaused ? "Off" : "On"
+        try Hotkey "$" MouseTrigger " Up", IsPaused ? "Off" : "On"
+    }
+    UpdateTray()
+}
+
+TrayIconClick(wParam, lParam, msg, hwnd) {
+    global LastTrayToggle
+    if (lParam = 0x202) {   ; WM_LBUTTONUP
+        if (A_TickCount - LastTrayToggle > 400) {   ; ignore the second click of a double-click
+            LastTrayToggle := A_TickCount
+            TogglePause()
+        }
+        return 0
+    }
+}
+
+MouseName(btn) {
+    switch btn {
+        case "RButton": return "Right-click drag"
+        case "MButton": return "Middle-click drag"
+        case "XButton1": return "Thumb Back drag"
+        case "XButton2": return "Thumb Forward drag"
+    }
+    return btn " drag"
+}
+
+SetTrayIcon(paused) {
+    global IconOn, IconPaused
+    f := paused ? IconPaused : IconOn
+    if !FileExist(f)
+        f := IconOn
+    if FileExist(f) {
+        try TraySetIcon(f)
+    }
+}
+
+UpdateTray() {
+    global IsPaused, MouseTrigger, KeyboardCombo
+    SetTrayIcon(IsPaused)
+    if IsPaused
+        tip := "GrokSnip - PAUSED (mouse trigger off) | Left-click to resume"
+    else if (MouseTrigger != "")
+        tip := "GrokSnip - Active (" MouseName(MouseTrigger) ") | Left-click to pause"
+    else
+        tip := "GrokSnip - Active (" (KeyboardCombo != "" ? KeyboardCombo : "no trigger set") ") | Left-click to pause"
+    A_IconTip := tip
+    try {
+        A_TrayMenu.Rename("1&", IsPaused ? "Resume Mouse Snip" : "Pause Mouse Snip")
+        if IsPaused
+            A_TrayMenu.Check("Resume Mouse Snip")
+        else
+            A_TrayMenu.Uncheck("Pause Mouse Snip")
+    }
+}
+
+; ---------- settings window ----------
+ShowSettings(firstRun := false) {
+    global SettingsGui, MouseTrigger, KeyboardCombo, PauseHotkey
+    if IsObject(SettingsGui) {
+        try {
+            SettingsGui.Show()
+            return
+        }
+    }
+    g := Gui(, firstRun ? "GrokSnip Setup" : "GrokSnip Settings")
+    g.SetFont("s10", "Segoe UI")
+    g.MarginX := 16, g.MarginY := 14
+
+    if firstRun {
+        g.SetFont("s12 bold")
+        g.Add("Text", "w420", "Welcome to GrokSnip! Choose how you want to snip.")
+        g.SetFont("s10 norm")
+    }
+    g.SetFont("bold")
+    g.Add("Text", "w420", "Mouse button (hold && drag to snip):")
+    g.SetFont("norm")
+    mouseVals := ["RButton", "MButton", "XButton1", "XButton2", ""]
+    mouseLabels := ["Right-click drag (recommended for 3-button mouse)", "Middle-click drag (scroll wheel button)"
+        , "Mouse Thumb Back (5-button mouse)", "Mouse Thumb Forward (5-button mouse)", "Off (keyboard shortcut only)"]
+    sel := 1
+    for i, v in mouseVals
+        if (v = MouseTrigger)
+            sel := i
+    ddlMouse := g.Add("DropDownList", "w420 Choose" sel, mouseLabels)
+    g.SetFont("s9 c555555")
+    g.Add("Text", "w420", "A quick click without dragging still works normally (e.g., right-click menu).")
+    g.SetFont("s10 cDefault")
+
+    g.SetFont("bold")
+    g.Add("Text", "w420 y+14", "Keyboard shortcut (hold keys + left-drag):")
+    g.SetFont("norm")
+    keyVals := ["^+LButton", "!LButton", "#+LButton", "CapsLock & LButton"]
+    keyLabels := ["Ctrl + Shift + Left-drag", "Alt + Left-drag", "Win + Shift + Left-drag", "CapsLock + Left-drag", "Custom...", "Off"]
+    sel := 5, custom := ""
+    if (KeyboardCombo = "")
+        sel := 6
+    else {
+        for i, v in keyVals
+            if (StrLower(StrReplace(v, " ")) = StrLower(StrReplace(KeyboardCombo, " ")))
+                sel := i
+        if (sel = 5)
+            custom := KeyboardCombo
+    }
+    ddlKey := g.Add("DropDownList", "w420 Choose" sel, keyLabels)
+
+    g.SetFont("bold")
+    g.Add("Text", "w420 y+14", "Pause/Resume hotkey:")
+    g.SetFont("norm")
+    ddlPause := g.Add("DropDownList", "w420 Choose" (PauseHotkey = "" ? 2 : 1), ["Ctrl + Alt + P", "Off"])
+
+    g.SetFont("s9 c555555")
+    g.Add("Text", "w420 y+14", "Tip: left-click the GrokSnip tray icon to pause or resume the mouse trigger. The keyboard shortcut still works while paused.")
+    g.SetFont("s10 cDefault")
+
+    btnSave := g.Add("Button", "w100 y+16 Default", "Save")
+    btnCancel := g.Add("Button", "w100 x+12 yp", "Cancel")
+    ; custom box sits under the buttons and only takes space when "Custom..." is picked
+    edtCustom := g.Add("Edit", "w420 xm y+14", custom)
+    g.SetFont("s9 c555555")
+    hintCustom := g.Add("Text", "w420", "Custom AutoHotkey hotkey, e.g. ^+s or ^!LButton  (^ = Ctrl, ! = Alt, + = Shift, # = Win)")
+    g.SetFont("s10 cDefault")
+    btnSave.OnEvent("Click", (*) => SaveSettings(g, mouseVals[ddlMouse.Value], ddlKey.Value, keyVals, edtCustom.Value, ddlPause.Value))
+    btnCancel.OnEvent("Click", (*) => CloseSettings(g))
+    g.OnEvent("Close", (*) => CloseSettings(g))
+    g.OnEvent("Escape", (*) => CloseSettings(g))
+    showCustom := (*) => (edtCustom.Visible := hintCustom.Visible := (ddlKey.Value = 5), g.Show("AutoSize"))
+    ddlKey.OnEvent("Change", showCustom)
+    showCustom()
+    SettingsGui := g
+    g.Show()
+}
+
+CloseSettings(g) {
+    global SettingsGui
+    SettingsGui := 0
+    g.Destroy()
+    UpdateTray()
+}
+
+SaveSettings(g, mouse, keyChoice, keyVals, customText, pauseChoice) {
+    global IniPath, SettingsGui
+    if (keyChoice = 6)
+        key := ""
+    else if (keyChoice = 5) {
+        key := Trim(customText)
+        if (key = "") {
+            MsgBox "Please type a custom keyboard shortcut, or pick another option.", "GrokSnip Settings", "Icon!"
+            return
+        }
+        try
+            Hotkey key, (*) => "", "Off"
+        catch as e {
+            MsgBox "That custom shortcut isn't a valid AutoHotkey hotkey:" Chr(10) key Chr(10) Chr(10) e.Message, "GrokSnip Settings", "Icon!"
+            return
+        }
+    } else
+        key := keyVals[keyChoice]
+    pause := (pauseChoice = 2) ? "" : "^!p"
+    if (mouse = "" && key = "") {
+        if (MsgBox("Both the mouse button and the keyboard shortcut are Off, so nothing will start a snip." Chr(10) Chr(10) "Save anyway?", "GrokSnip Settings", "YesNo Icon!") = "No")
+            return
+    }
+    try {
+        IniWrite mouse, IniPath, "Settings", "MouseTrigger"
+        IniWrite key, IniPath, "Settings", "KeyboardCombo"
+        IniWrite pause, IniPath, "Settings", "PauseHotkey"
+    } catch as e {
+        MsgBox "Could not save settings to " IniPath Chr(10) e.Message, "GrokSnip Settings", "Icon!"
+        return
+    }
+    SettingsGui := 0
+    g.Destroy()
+    Reload()   ; clean restart: no stale hotkeys left over
+}
 ; Find the browser window showing (or able to show) the Grok tab (Chrome, Brave or Edge).
 ; Pass 1 (no keystrokes): any browser window whose ACTIVE tab is the Grok tab, topmost first.
 ; Pass 2: activate each visible browser window and flip through its tabs with Ctrl+Tab until the

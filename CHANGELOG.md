@@ -1,6 +1,22 @@
 # Changelog
 
-All notable changes to This_is (GrokSnip) are documented here.
+All notable changes to GrokSnip are documented here.
+
+## v0.1.2 - 2026-12-17
+
+### Added
+- First-run **GrokSnip Setup** window, and **Settings...** in the tray menu at any time, for choosing how you snip. Settings are saved in `GrokSnip.ini` next to the script.
+  - Mouse trigger: **Right-click drag** (new default, good for 3-button mice), Middle-click drag, Thumb Back, Thumb Forward, or Off.
+  - Keyboard shortcut: **Ctrl + Shift + Left-drag** (new default), Alt + Left-drag, Win + Shift + Left-drag, CapsLock + Left-drag, Custom..., or Off.
+  - Pause hotkey: **Ctrl + Alt + P** (default) or Off.
+- Custom tray icons (`groksnip-on.ico`, a teal crop frame, and `groksnip-paused.ico`, gray with pause bars) with one-click Pause/Resume on left-click. While paused, the mouse button works normally again (for orbiting in 3D/CAD apps) and the keyboard shortcut keeps working. The tray menu also has Pause/Resume Mouse Snip.
+- `CHANGELOG.md` is now included in `GrokSnip-Windows.zip`.
+
+### Changed
+- The default triggers changed from middle-click drag and CapsLock + Left-drag to right-click drag and Ctrl + Shift + Left-drag, because middle-drag is used to orbit in 3D and CAD apps. Existing users see the Setup window once after upgrading and can keep the old triggers if they like.
+- A quick click (under about 8 px of movement) on the chosen mouse button is passed through as a normal click, so the right-click menu still opens.
+- Repository renamed from `chippybrown/This_is` to `chippybrown/GrokSnip`, and the README updated with a "Why browser first?" section explaining the browser-first behaviour.
+- Installer (`Install-GrokSnip.cmd`) now also copies the tray icon files.
 
 ## [v0.1.1] - 2026-12-15
 

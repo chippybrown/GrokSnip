@@ -41,6 +41,10 @@ New-Item -ItemType Directory -Path $dest -Force | Out-Null
 $script = Join-Path $dest 'GrokSnip.ahk'
 Copy-Item (Join-Path $src 'GrokSnip.ahk') $script -Force
 Write-Host "Copied GrokSnip to $script"
+foreach ($ico in 'groksnip-on.ico', 'groksnip-paused.ico') {
+    $icoSrc = Join-Path $src $ico
+    if (Test-Path $icoSrc) { Copy-Item $icoSrc (Join-Path $dest $ico) -Force; Write-Host "Copied $ico" }
+}
 
 $lnkPath = Join-Path ([Environment]::GetFolderPath('Startup')) 'GrokSnip.lnk'
 $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut($lnkPath)
@@ -53,4 +57,4 @@ Write-Host "Startup shortcut: $lnkPath"
 Get-CimInstance Win32_Process | Where-Object { $_.Name -like 'AutoHotkey*' -and $_.CommandLine -like '*GrokSnip.ahk*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 Start-Sleep -Milliseconds 500
 Start-Process -FilePath $lnkPath
-Write-Host 'GrokSnip is installed and running. Hold the middle mouse button (or CapsLock) and drag to snip.'
+Write-Host 'GrokSnip is installed and running. The first time, a setup window lets you pick your mouse button and keyboard shortcut.'
