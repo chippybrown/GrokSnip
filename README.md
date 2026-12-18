@@ -1,6 +1,6 @@
-# This_is (GrokSnip) v0.1.1
+# GrokSnip v0.1.1
 
-## [Download for Windows](https://github.com/chippybrown/This_is/releases/latest/download/GrokSnip-Windows.zip)
+## [Download for Windows](https://github.com/chippybrown/GrokSnip/releases/latest/download/GrokSnip-Windows.zip)
 
 1. **Download** the zip from the link above.
 2. **Unzip** it (right-click the zip, choose **Extract All**).
@@ -13,6 +13,12 @@ To remove it, double-click `Uninstall-GrokSnip.cmd`.
 ---
 
 GrokSnip is a small Windows snipping tool for Grok. Hold one key or the middle mouse button, drag a box around any part of your screen, and the screenshot is pasted straight into your Grok chat box, ready for you to add a comment. It never sends the message.
+
+## Why browser first?
+
+GrokSnip looks through your open **Chrome, Brave and Edge** tabs for your Grok chat first. It only falls back to the Grok Bot desktop app if no Grok browser tab is open.
+
+**Why?** In the browser, you can stay signed in to several Grok accounts at once, each in its own browser profile or window, and keep several live Grok sessions open side by side. The Grok Bot desktop app only keeps one session and one account open at a time. By going to the browser first, GrokSnip drops your snip straight into the Grok browser tab you are already working in. It never presses Enter, so you add your comment and send it yourself.
 
 ## What it does
 
