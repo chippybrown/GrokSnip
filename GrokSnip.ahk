@@ -1,6 +1,12 @@
 ﻿#Requires AutoHotkey v2.0
 #SingleInstance Force
-; ===== GrokSnip v0.1.2: hold a mouse button (or keyboard shortcut) + drag to snip a screen region into your Grok tab (Chrome, Brave or Edge) =====
+;@Ahk2Exe-SetMainIcon assets\GrokSnip.ico
+;@Ahk2Exe-SetName GrokSnip
+;@Ahk2Exe-SetDescription Snip part of the screen into Grok
+;@Ahk2Exe-SetVersion 0.1.3
+;@Ahk2Exe-SetFileVersion 0.1.3.0
+;@Ahk2Exe-SetProductVersion 0.1.3
+; ===== GrokSnip v0.1.3: hold a mouse button (or keyboard shortcut) + drag to snip a screen region into your Grok tab (Chrome, Brave or Edge) =====
 ; Triggers are chosen in the Settings window (tray menu > Settings...) and saved in GrokSnip.ini beside this script.
 ; Left-click the tray icon to pause/resume the mouse trigger. Esc while dragging cancels.
 ; --- CONFIG (one line each) ---
@@ -231,6 +237,8 @@ SetTrayIcon(paused) {
         f := IconOn
     if FileExist(f) {
         try TraySetIcon(f)
+    } else if A_IsCompiled {
+        try TraySetIcon(A_ScriptFullPath)   ; standalone EXE includes its own icon
     }
 }
 

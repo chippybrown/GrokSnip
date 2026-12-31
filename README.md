@@ -1,126 +1,145 @@
-# GrokSnip v0.1.2
+![GrokSnip — drag a box to paste a screenshot straight into Grok](assets/banner.png)
 
-## [Download for Windows](https://github.com/chippybrown/GrokSnip/releases/latest/download/GrokSnip-Windows.zip)
+# GrokSnip v0.1.3
 
-1. **Download** the zip from the link above.
-2. **Unzip** it (right-click the zip, choose **Extract All**).
-3. **Double-click `Install-GrokSnip.cmd`**. It installs AutoHotkey v2 if needed, sets GrokSnip to start with Windows, and starts it. The first time, the **GrokSnip Setup** window opens so you can pick your mouse button and keyboard shortcut.
+GrokSnip is a small Windows tool that captures part of your screen and pastes the picture into your Grok chat. Hold a mouse button or keyboard shortcut, drag a box around anything on your screen, and let go. GrokSnip looks for Grok in **Google Chrome, Microsoft Edge and Brave**. If it doesn't find a Grok tab there, it uses the **Grok Bot desktop app**.
 
-**To use it:** hold your chosen mouse button (by default **right-click**) or keyboard shortcut (by default **Ctrl + Shift**) and drag a box with the left button. The screenshot is pasted into your Grok tab in Chrome, Brave or Edge. If no Grok tab is open in a browser, it goes to the Grok Bot desktop app instead. It never sends the message, so you can add your comment and send it yourself.
+**GrokSnip never presses Enter or sends your message.** You can add a comment and send it yourself.
 
-To remove it, double-click `Uninstall-GrokSnip.cmd`.
+**[Download GrokSnip.exe](https://github.com/chippybrown/GrokSnip/releases/latest/download/GrokSnip.exe)** · **[Download the Windows ZIP](https://github.com/chippybrown/GrokSnip/releases/latest/download/GrokSnip-Windows.zip)**
 
----
+![Illustration of selecting part of a screen and pasting it into a Grok chat](assets/snip-illustration.gif)
 
-GrokSnip is a small Windows snipping tool for Grok. Hold a mouse button or keyboard shortcut, drag a box around any part of your screen, and the screenshot is pasted straight into your Grok chat box, ready for you to add a comment. It never sends the message.
-
-## Why browser first?
-
-GrokSnip looks through your open **Chrome, Brave and Edge** tabs for your Grok chat first. It only falls back to the Grok Bot desktop app if no Grok browser tab is open.
-
-**Why?** In the browser, you can stay signed in to several Grok accounts at once, each in its own browser profile or window, and keep several live Grok sessions open side by side. The Grok Bot desktop app only keeps one session and one account open at a time. By going to the browser first, GrokSnip drops your snip straight into the Grok browser tab you are already working in. It never presses Enter, so you add your comment and send it yourself.
-
-## Setup and choosing your triggers
-
-The first time GrokSnip runs, the **GrokSnip Setup** window opens. You can open it again at any time by right-clicking the tray icon and choosing **Settings...**. In it you pick:
-
-- **Mouse button** (hold and drag to snip): **Right-click drag** (the default, recommended for a 3-button mouse), **Middle-click drag**, **Mouse Thumb Back**, **Mouse Thumb Forward**, or **Off** (keyboard shortcut only).
-- **Keyboard shortcut** (hold the keys and left-drag): **Ctrl + Shift + Left-drag** (the default), **Alt + Left-drag**, **Win + Shift + Left-drag**, **CapsLock + Left-drag**, **Custom...** (type your own AutoHotkey hotkey, such as `^!s`), or **Off**.
-- **Pause/Resume hotkey:** **Ctrl + Alt + P** (the default) or **Off**.
-
-Click **Save**, and your choices are stored in `GrokSnip.ini` next to the script (in `Documents\GrokSnip`).
-
-## Tray icon and Pause/Resume
-
-GrokSnip has its own **teal crop-frame tray icon** in the system tray (bottom-right, possibly under the `^` arrow).
-
-- **Left-click the tray icon**, or press **Ctrl + Alt + P**, to pause the mouse trigger. The icon turns **gray with pause bars** while paused. Left-click or press the hotkey again to resume.
-- While paused, your mouse button goes back to working exactly as it did before, so you can orbit and pan in 3D and CAD apps. Your **keyboard shortcut still works** while paused, so you can still snip a zoomed-in CAD part.
-- You can also pause or resume from the tray menu (**Pause Mouse Snip** / **Resume Mouse Snip**).
-
-## What it does
-
-1. Hold your mouse button and drag, or hold your keyboard shortcut and left-drag, to draw a translucent blue box over any app or the desktop.
-2. When you release the mouse, that screen region is copied to the clipboard.
-3. GrokSnip looks for a browser tab titled "Grok" or ending in " - Grok" in **Chrome, Brave or Microsoft Edge**. It first checks the tab currently showing in each browser window.
-4. If the Grok tab is open but not the tab showing, GrokSnip brings each browser window forward and flips through its tabs with Ctrl+Tab until it finds the Grok tab. If a window does not have it, GrokSnip flips that window back to the tab it was showing.
-5. If no Grok tab is found in any browser, it falls back to the Grok Bot desktop app (`Grok Bot.exe`).
-6. It clicks into the chat box near the bottom centre of that window and pastes with **Ctrl+V**.
-7. It never presses Enter, so you can type your comments and send when you are ready.
-
-- **Esc** while dragging cancels the snip.
-- A quick click without dragging (less than about 8 px of movement) still works normally, so a right-click menu still opens, and middle-click actions such as opening links in a new tab keep working.
-- If no Grok tab is found in any browser and the Grok Bot app is not open, the image stays on the clipboard and a tray notification tells you to paste it yourself.
+*Illustration: how a selected area of the screen is pasted into a Grok chat. This is a drawn example, not an actual screenshot.*
 
 ## Requirements
 
-- Windows
-- AutoHotkey v2, for example:
+- 64-bit Windows 10 or Windows 11.
+- Google Chrome, Microsoft Edge or Brave with a Grok chat open, or the Grok Bot desktop app open.
+- An internet connection to use Grok.
 
-  ```
-  winget install AutoHotkey.AutoHotkey
-  ```
+The downloaded **GrokSnip.exe is ready to run**. You don't need to install AutoHotkey.
 
-- Google Chrome, Brave or Microsoft Edge with Grok open, or the Grok Bot desktop app
+## Download and install
 
-The installer can install AutoHotkey v2 for you.
+1. Open the [latest GrokSnip release](https://github.com/chippybrown/GrokSnip/releases/latest). Under **Assets**, click **GrokSnip.exe**.
+   - If you prefer the ZIP, download **GrokSnip-Windows.zip**. In your Downloads folder, right-click it, choose **Extract All**, and then click **Extract**.
+2. Create a folder named **GrokSnip-App** in your **Documents** folder.
+3. Move **GrokSnip.exe** into that folder. GrokSnip saves its settings beside the program, so use a folder you can write to, such as Documents, rather than Program Files.
+4. Double-click **GrokSnip.exe**.
+   - If Windows shows **"Windows protected your PC"**, this can happen because the program is not digitally signed. Only continue if you downloaded it from this repository. You can compare it with the checksum published in the release, then click **More info** and **Run anyway** if you want to proceed.
+5. The first time, the **GrokSnip Setup** window opens. Choose your mouse button, keyboard shortcut and pause shortcut, then click **Save**. You can keep the default choices.
+6. GrokSnip is now running. Look for its icon near the clock at the bottom-right of the screen. If you don't see it, click the small **up arrow (^)** to show hidden icons. This area is called the **system tray**.
 
-## Install
+**Updating from an earlier version:** Right-click the old GrokSnip tray icon and choose **Exit** first. To keep your settings, copy the old **GrokSnip.ini** into the new folder before starting the new version. The earlier script installer saved it in **Documents\GrokSnip**. If the old version starts with Windows, replace its shortcut in the Startup folder (see below). Only run one copy of GrokSnip at a time.
 
-Easy way: use the 3 steps at the top of this page.
+## How to use GrokSnip
 
-Manual way:
+1. Open a Grok chat in Chrome, Edge or Brave, or open the Grok Bot desktop app.
+2. Go to whatever you want to capture.
+3. **Hold the right mouse button and drag** a box around that area. Alternatively, **hold Ctrl and Shift, then drag with the left mouse button**. A translucent blue box shows the selected area.
+4. Release the mouse button. GrokSnip copies the image and pastes it into your Grok chat.
+5. Type any comment you want, then send the message when you're ready.
 
-1. Download `GrokSnip.ahk`, `groksnip-on.ico` and `groksnip-paused.ico` from the [latest release](../../releases) into the same folder.
-2. Double-click `GrokSnip.ahk` to run it. The Setup window and the tray icon appear.
+| Action | What to do |
+| --- | --- |
+| Normal right-click | Click and release without dragging. A mouse movement of less than **8 pixels** passes through as a normal click, so the usual right-click menu still opens. |
+| Cancel a snip | Press **Esc** before releasing the mouse button. |
+| Pause the mouse trigger | Left-click the GrokSnip tray icon, or press **Ctrl + Alt + P**. You can also right-click the tray icon and choose **Pause Mouse Snip**. |
+| Resume the mouse trigger | Left-click the tray icon again, press **Ctrl + Alt + P**, or choose **Resume Mouse Snip** from the tray menu. |
+| Change settings | Right-click the tray icon and choose **Settings...**. |
+| Quit | Right-click the tray icon and choose **Exit**. |
 
-To start it automatically when you log in to Windows:
+While paused, your mouse button works normally. This is useful in 3D and CAD apps that use dragging to move the view. **The keyboard shortcut still works while the mouse trigger is paused.**
 
-1. Press **Win+R**, type `shell:startup` and press Enter. The Startup folder opens.
-2. Right-click `GrokSnip.ahk` and choose **Copy**.
-3. In the Startup folder, right-click and choose **Paste shortcut**.
+The screenshot remains on your clipboard after capturing, replacing whatever was copied there before. If no Grok chat is found, a notification tells you that the image is on the clipboard; click into a chat and press **Ctrl + V** to paste it yourself.
+
+## Change the mouse button or keyboard shortcut
+
+### Use the settings window
+
+1. Right-click the GrokSnip icon in the system tray.
+2. Choose **Settings...**.
+3. Choose your options and click **Save**. GrokSnip restarts automatically with your new settings.
+
+- **Mouse button:** Right-click drag is the default. You can also choose **middle-click drag** (press the scroll wheel), either of the two **thumb buttons** on the side of some mice, or **Off**.
+- **Keyboard shortcut:** The default is **Ctrl + Shift + left-drag**. Other choices are **Alt + left-drag**, **Win + Shift + left-drag**, **Custom...**, and **Off**.
+- **Pause/Resume:** **Ctrl + Alt + P** or **Off**. You can always pause and resume by clicking the tray icon.
+
+### Edit GrokSnip.ini
+
+GrokSnip saves your choices in **GrokSnip.ini**, in the same folder as **GrokSnip.exe**. If you close the first setup window without saving, the settings file isn't created until you open **Settings...** and click **Save**.
+
+1. Right-click the tray icon and choose **Exit**.
+2. Right-click **GrokSnip.ini** and choose **Open with > Notepad**.
+3. Change the values and save the file. The default settings are:
+
+```ini
+[Settings]
+MouseTrigger=RButton
+KeyboardCombo=^+LButton
+PauseHotkey=^!p
+```
+
+| Setting | Values |
+| --- | --- |
+| `MouseTrigger` | `RButton` = right button (default); `MButton` = middle button; `XButton1` = thumb back; `XButton2` = thumb forward; leave blank to turn it off. |
+| `KeyboardCombo` | `^+LButton` = Ctrl + Shift + left-drag (default); `!LButton` = Alt + left-drag; `#+LButton` = Windows key + Shift + left-drag; or another [AutoHotkey v2 hotkey](https://www.autohotkey.com/docs/v2/Hotkeys.htm). Leave blank to turn it off. |
+| `PauseHotkey` | `^!p` = Ctrl + Alt + P (default); leave blank to turn it off. |
+
+In AutoHotkey shortcuts, `^` means Ctrl, `+` means Shift, `!` means Alt and `#` means the Windows key.
+
+4. Double-click **GrokSnip.exe** to start it again. If you edited the file without quitting, right-click the tray icon and choose **Reload**.
+
+To see the first-run setup window again, quit GrokSnip, delete **GrokSnip.ini**, and start **GrokSnip.exe**.
+
+## Start GrokSnip automatically with Windows
+
+The EXE version doesn't add itself to Windows startup automatically. To start it each time you sign in:
+
+1. Open the folder containing **GrokSnip.exe**.
+2. Right-click **GrokSnip.exe** and choose **Show more options** (Windows 11) > **Send to** > **Desktop (create shortcut)**. On Windows 10, choose **Send to** directly.
+3. Press **Windows key + R**, type `shell:startup`, and press **Enter**. The Startup folder opens.
+4. Move the new desktop shortcut into the Startup folder. Move the **shortcut**, not the EXE itself.
+
+To stop automatic starting, open `shell:startup` again and delete the GrokSnip shortcut.
 
 ## Uninstall
 
-Double-click `Uninstall-GrokSnip.cmd`. It stops GrokSnip, removes the Startup shortcut and deletes the `Documents\GrokSnip` folder, including your saved settings. AutoHotkey stays installed.
+1. Right-click the GrokSnip tray icon and choose **Exit**.
+2. If you added it to startup, press **Windows key + R**, type `shell:startup`, press **Enter**, and delete the GrokSnip shortcut.
+3. Delete **GrokSnip.exe** and **GrokSnip.ini**, or delete the whole folder you created for GrokSnip. Deleting the settings file removes your saved preferences. Delete any other GrokSnip shortcuts you created.
 
-## Usage
+The EXE version is a portable program, so it doesn't appear in Windows' list of installed apps.
 
-- **Snip (mouse):** hold your chosen mouse button, drag a box, and release the button to capture. The default is **right-click drag**.
-- **Snip (keyboard):** hold your keyboard shortcut, drag a box with the left mouse button, and release. The default is **Ctrl + Shift + Left-drag**.
-- **Normal clicks:** a quick click without dragging (less than about 8 px of movement) still works as a normal click, so the right-click menu and other normal button actions keep working. Once you drag, the normal button action is suppressed.
-- **Pause/Resume:** left-click the tray icon or press **Ctrl + Alt + P**.
-- **Change triggers:** right-click the tray icon and choose **Settings...**.
-- **Cancel:** press **Esc** before releasing the mouse button.
-- **Caps Lock on/off:** if you use **CapsLock + Left-drag**, **Shift+Caps Lock** still toggles Caps Lock.
-- **Reload or exit:** right-click the tray icon and choose **Reload** or **Exit**.
+## Why browser first?
 
-## Configuration
+GrokSnip checks for a Grok tab in Chrome, Edge and Brave before using the Grok Bot desktop app. In a browser, you can stay signed in to several Grok accounts in different browser profiles or windows and keep several Grok sessions open. The Grok Bot desktop app keeps one session and one account open at a time. Checking the browser first lets you put the snip into a Grok tab you're already using. The snip goes into the chat that is open in the selected window.
 
-Triggers are set in the Setup / Settings window and saved in `GrokSnip.ini`. You do not need to edit the script.
+## If something doesn't work
 
-These settings are at the top of `GrokSnip.ahk`, under `CONFIG`, for how GrokSnip finds your Grok tab:
+- **The image didn't appear in the chat:** GrokSnip clicks near the bottom center of the Grok window, where the chat box usually is. Click into the chat box yourself and press **Ctrl + V**; the image is still on your clipboard unless you've copied something else.
+- **Browser tabs flash when you take a snip:** If no browser window is currently showing Grok, GrokSnip flips through the tabs to find one. It looks for a tab titled "Grok" or ending in " - Grok". If a browser window doesn't have Grok, it returns to the tab that was showing before. It searches up to 40 tab changes per window.
+- **A different Grok chat received the image:** If you have several Grok tabs or windows open, GrokSnip checks the currently visible tab in each browser window first, then searches background tabs. Close other Grok tabs, or paste the image manually into the chat you want.
+- **Your mouse button is needed for another app:** Pause GrokSnip or choose another mouse button in **Settings...**.
 
-| Setting | Default | Meaning |
-| --- | --- | --- |
-| `ChromeGrokTitle` | `"i)(^\| - )Grok$"` | Regular expression matched against a browser tab title (case-insensitive). The default matches "Grok" or titles ending in " - Grok". |
-| `BrowserExes` | `["chrome.exe", "brave.exe", "msedge.exe"]` | The browsers that are searched for the Grok tab. |
-| `TabSearchMax` | `40` | The most tabs flipped through in one browser window while looking for the Grok tab. |
-| `TabSearchWait` | `120` | Milliseconds to wait after each Ctrl+Tab for the tab title to update. |
+## Run from source
 
-`GrokWinMatch` (default `"ahk_exe Grok Bot.exe"`) sets the fallback desktop app window, used only when no Grok tab is found in any browser.
+The source is written for [AutoHotkey v2](https://www.autohotkey.com/). Download the source ZIP, extract it, install AutoHotkey v2, and double-click **GrokSnip.ahk**. Keep **groksnip-on.ico** and **groksnip-paused.ico** beside it for the tray icons.
 
-After editing, reload the script from the tray icon.
+The source also includes the earlier installation scripts:
 
-## Known limits
+- **Install-GrokSnip.cmd** installs AutoHotkey v2 if needed, copies the script to **Documents\GrokSnip**, adds a Startup shortcut and starts it.
+- **Uninstall-GrokSnip.cmd** removes that script installation and its settings. For the standalone EXE, use the manual uninstall steps above.
 
-- Browsers only show the title of the **active** tab in each window, so if the Grok tab is in the background GrokSnip flips through the tabs to find it. With many tabs open, you may briefly see the tabs change.
-- If two tabs in the same window have exactly the same title, the tab search can stop early.
-- The click assumes the chat input box is near the **bottom centre** of the Grok window. If the picture does not land in the chat box, click into it and press Ctrl+V; the image is still on the clipboard.
-- Pasting targets a Grok tab in Chrome, Brave or Edge first, then the Grok Bot desktop app.
-- Some 3D and CAD apps use right-drag themselves (for example for marking menus, gestures or orbit). In those apps, pause the mouse trigger with a left-click on the tray icon, or choose a different mouse button in Settings.
-- Windows only.
+Advanced settings for finding browser tabs are near the top of **GrokSnip.ahk**, under **CONFIG**.
 
 ## License
 
-[MIT](LICENSE) © 2026 Chip Brown
+[MIT License](LICENSE) © 2026 Chip Brown
+
+## Tags
+
+`ahk-v2` `autohotkey` `chrome` `grok` `productivity` `screen-capture` `screenshot` `snipping-tool` `windows`
+
+GrokSnip is an independent project and is not affiliated with xAI.

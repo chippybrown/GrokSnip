@@ -2,6 +2,12 @@
 
 All notable changes to GrokSnip are documented here.
 
+## v0.1.3 - 2026-12-31
+
+### Added
+- Ready-to-run Windows executable with an embedded GrokSnip icon. AutoHotkey is not required to run it.
+- README graphics and a step-by-step guide for the standalone executable.
+
 ## v0.1.2 - 2026-12-17
 
 ### Added
